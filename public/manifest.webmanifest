@@ -1,0 +1,40 @@
+{
+  "name": "Mutualité — Gestion solidaire",
+  "short_name": "Mutualité",
+  "description": "Gestion des membres, cotisations, aides et biens de la mutualité, hors connexion.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0a386a",
+  "lang": "fr-CD",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nouvelle cotisation",
+      "short_name": "Cotisation",
+      "url": "/cotisations"
+    },
+    {
+      "name": "Déclarer une aide",
+      "short_name": "Aide",
+      "url": "/aides"
+    }
+  ]
+}

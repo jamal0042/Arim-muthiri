@@ -1,0 +1,122 @@
+import { createId, currentPeriod, lastDayOfMonth, shiftPeriod, toISODate } from "@/lib/utils";
+import type { AideType, DbParams } from "@/lib/types";
+
+type Batch = (statements: { sql: string; params?: DbParams }[]) => void;
+
+const members = [
+  { nom: "Mukendi", prenoms: "Aminata", telephone: "+243 81 000 00 01", adresse: "Gombe, Kinshasa" },
+  { nom: "Kabeya", prenoms: "Moussa", telephone: "+243 82 000 00 02", adresse: "Limete, Kinshasa" },
+  { nom: "Ilunga", prenoms: "Fatou", telephone: "+243 84 000 00 03", adresse: "Kintambo, Kinshasa" },
+  { nom: "Mbuyi", prenoms: "Ibrahima", telephone: "+243 85 000 00 04", adresse: "Ngaliema, Kinshasa" },
+  { nom: "Nzola", prenoms: "Kadiatou", telephone: "+243 89 000 00 05", adresse: "Matonge, Kinshasa" },
+  { nom: "Kabila", prenoms: "Lamine", telephone: "+243 97 000 00 06", adresse: "Central, Kinshasa" },
+];
+
+export function seedDemoData(runBatch: Batch): void {
+  const now = toISODate();
+  const period = currentPeriod();
+  const previous = shiftPeriod(period, -1);
+  const statements: { sql: string; params?: DbParams }[] = [];
+  const memberIds = members.map(() => createId());
+
+  members.forEach((member, index) => {
+    statements.push({
+      sql: `INSERT INTO members (id, nom, prenoms, adresse, telephone, montant_adhesion, date_adhesion, actif, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      params: [memberIds[index], member.nom, member.prenoms, member.adresse, member.telephone, 5000, now, now],
+    });
+    statements.push({
+      sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
+            VALUES (?, 'entree', 'adhesion', ?, ?, ?, ?, '', ?)`,
+      params: [createId(), 5000, now, `Adhésion de ${member.prenoms} ${member.nom}`, memberIds[index], now],
+    });
+  });
+
+  for (const [periodKey, offset] of [
+    [previous, -1],
+    [period, 0],
+  ] as const) {
+    const dueDate = lastDayOfMonth(periodKey);
+    const paidDate = offset === 0 ? now : `${periodKey}-28`;
+    memberIds.forEach((memberId, index) => {
+      const late = index === 4 && offset === 0;
+      const lateDate = new Date(`${dueDate}T00:00:00`);
+      lateDate.setDate(lateDate.getDate() + 2);
+      const date = late ? toISODate(lateDate) : paidDate;
+      const contributionId = createId();
+      statements.push({
+        sql: `INSERT INTO contributions (id, member_id, montant, date_cotisation, date_limite, periode, statut, note, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, '', ?)`,
+        params: [
+          contributionId,
+          memberId,
+          2000,
+          date,
+          dueDate,
+          periodKey,
+          late ? "en_retard" : "payee",
+          now,
+        ],
+      });
+      statements.push({
+        sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
+              VALUES (?, 'entree', 'cotisation', ?, ?, ?, ?, ?, ?)`,
+        params: [createId(), 2000, date, `Cotisation ${periodKey}`, memberId, contributionId, now],
+      });
+    });
+  }
+
+  const aids: { type: AideType; member: number; montant: number; statut: string; description: string }[] = [
+    { type: "dote", member: 0, montant: 50000, statut: "verse", description: "Dot pour le mariage de la fille de la membre" },
+    { type: "mariage", member: 1, montant: 30000, statut: "en_cours", description: "Participation aux frais de cérémonie" },
+    { type: "deuil", member: 2, montant: 20000, statut: "verse", description: "Soutien à la famille en deuil" },
+  ];
+
+  aids.forEach((aid) => {
+    const id = createId();
+    statements.push({
+      sql: `INSERT INTO aids (id, type, member_id, beneficiaire, montant, date_aide, description, statut, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [
+        id,
+        aid.type,
+        memberIds[aid.member],
+        `${members[aid.member].prenoms} ${members[aid.member].nom}`,
+        aid.montant,
+        now,
+        aid.description,
+        aid.statut,
+        now,
+      ],
+    });
+    if (aid.statut === "verse") {
+      statements.push({
+        sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
+              VALUES (?, 'sortie', 'aide', ?, ?, ?, ?, ?, ?)`,
+        params: [createId(), aid.montant, now, `Aide ${aid.type}`, memberIds[aid.member], id, now],
+      });
+    }
+  });
+
+  const assets = [
+    { designation: "Tentes de réception", categorie: "équipement", quantite: 4, valeur: 150000, etat: "bon", lieu: "Réserve principale" },
+    { designation: "Chaises pliantes", categorie: "mobilier", quantite: 60, valeur: 5000, etat: "bon", lieu: "Réserve principale" },
+    { designation: "Casseroles et ustensiles", categorie: "cuisine", quantite: 12, valeur: 12000, etat: "usé", lieu: "Local cuisine" },
+  ];
+
+  assets.forEach((asset) => {
+    const id = createId();
+    statements.push({
+      sql: `INSERT INTO assets (id, designation, categorie, quantite, valeur_unitaire, etat, date_acquisition, localisation, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [id, asset.designation, asset.categorie, asset.quantite, asset.valeur, asset.etat, now, asset.lieu, now],
+    });
+    statements.push({
+      sql: `INSERT INTO asset_movements (id, asset_id, member_id, type, date_mouvement, date_retour_prevue, motif, created_at)
+            VALUES (?, ?, ?, 'sortie', ?, ?, ?, ?)`,
+      params: [createId(), id, memberIds[0], now, `${period}-28`, "Cérémonie communautaire", now],
+    });
+  });
+
+  runBatch(statements);
+}

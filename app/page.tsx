@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { cn, currentPeriod, formatDate, formatMoney, monthName, shiftPeriod } from "@/lib/utils";
+import { aideStatut, isAidPaid } from "@/lib/aids";
+import { contributionStatut, isContributionPaid } from "@/lib/contributions";
 import type { AideType } from "@/lib/types";
 
 const aidLabels: Record<AideType, string> = {
@@ -28,23 +30,31 @@ export default function DashboardPage() {
   const period = currentPeriod();
 
   const activeMembers = members.filter((member) => member.actif === 1);
-  const monthlyContributions = contributions.filter((item) => item.periode === period).reduce((sum, item) => sum + item.montant, 0);
-  const ongoingAids = aids.filter((aid) => aid.statut === "en_cours");
-  const lateContributions = contributions.filter((item) => item.periode === period && item.statut === "en_retard");
+  const paidContributions = contributions.filter(isContributionPaid);
+  const monthlyContributions = paidContributions
+    .filter((item) => item.periode === period)
+    .reduce((sum, item) => sum + item.montant, 0);
+  const lateContributions = contributions.filter(
+    (item) => item.periode === period && contributionStatut(item) === "en_retard",
+  );
+  const ongoingAids = aids.filter((aid) => !isAidPaid(aid) && aid.statut !== "cloture");
+  const lateAids = ongoingAids.filter((aid) => aideStatut(aid) === "en_retard");
 
   const months = Array.from({ length: 6 }, (_, index) => {
     const key = shiftPeriod(period, index - 5);
     return {
       key,
       label: monthName(Number(key.slice(5, 7)) - 1).slice(0, 3),
-      total: contributions.filter((item) => item.periode === key).reduce((sum, item) => sum + item.montant, 0),
+      total: paidContributions
+        .filter((item) => item.periode === key)
+        .reduce((sum, item) => sum + item.montant, 0),
     };
   });
   const maxMonth = Math.max(...months.map((month) => month.total), 1);
 
   return (
     <>
-      <PageHeader title="Tableau de bord" description="Vue d'ensemble de la vie de la mutualité" />
+      <PageHeader title="Tableau de bord" description="Vue d'ensemble de la vie d'ARIM" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -56,7 +66,7 @@ export default function DashboardPage() {
         <StatCard
           label="Cotisations du mois"
           value={formatMoney(monthlyContributions)}
-          hint={`${contributions.filter((item) => item.periode === period).length} versements`}
+          hint={`${contributions.filter((item) => item.periode === period && isContributionPaid(item)).length} versement(s)`}
           icon={CircleDollarSign}
           tone="info"
         />
@@ -70,7 +80,7 @@ export default function DashboardPage() {
         <StatCard
           label="Aides en cours"
           value={String(ongoingAids.length)}
-          hint={`${lateContributions.length} cotisation(s) en retard`}
+          hint={`${lateAids.length} aide(s) en retard · ${lateContributions.length} cotisation(s) en retard`}
           icon={HeartHandshake}
           tone="warning"
         />
@@ -177,7 +187,7 @@ export default function DashboardPage() {
                     <Badge tone="primary">{aidLabels[aid.type]}</Badge>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{aid.beneficiaire}</p>
-                      <p className="text-xs text-muted-foreground">{formatDate(aid.date_aide)}</p>
+                      <p className="text-xs text-muted-foreground">Échéance {formatDate(aid.date_limite)}</p>
                     </div>
                     <span className="text-sm font-semibold tabular-nums">{formatMoney(aid.montant)}</span>
                   </li>
@@ -204,7 +214,7 @@ export default function DashboardPage() {
             <CardContent className="grid gap-3 sm:grid-cols-2">
               {[
                 { href: "/membres", label: "Liste des membres", icon: UsersRound },
-                { href: "/cotisations", label: "Saisir une cotisation", icon: CircleDollarSign },
+                { href: "/cotisations", label: "Gérer les cotisations", icon: CircleDollarSign },
                 { href: "/aides", label: "Déclarer une aide", icon: HeartHandshake },
                 { href: "/rapports", label: "Rapport mensuel", icon: ArrowRight },
               ].map(({ href, label, icon: Icon }) => (

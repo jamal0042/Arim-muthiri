@@ -37,32 +37,30 @@ export function seedDemoData(runBatch: Batch): void {
     [period, 0],
   ] as const) {
     const dueDate = lastDayOfMonth(periodKey);
-    const paidDate = offset === 0 ? now : `${periodKey}-28`;
+    const groupeId = createId();
     memberIds.forEach((memberId, index) => {
-      const late = index === 4 && offset === 0;
-      const lateDate = new Date(`${dueDate}T00:00:00`);
-      lateDate.setDate(lateDate.getDate() + 2);
-      const date = late ? toISODate(lateDate) : paidDate;
+      const paidDate =
+        offset === -1
+          ? index === 4
+            ? `${period}-02`
+            : `${periodKey}-28`
+          : index < 4
+            ? now
+            : "";
+      const statut = !paidDate ? "en_attente" : paidDate > dueDate ? "en_retard" : "payee";
       const contributionId = createId();
       statements.push({
-        sql: `INSERT INTO contributions (id, member_id, montant, date_cotisation, date_limite, periode, statut, note, created_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, '', ?)`,
-        params: [
-          contributionId,
-          memberId,
-          2000,
-          date,
-          dueDate,
-          periodKey,
-          late ? "en_retard" : "payee",
-          now,
-        ],
+        sql: `INSERT INTO contributions (id, member_id, groupe_id, montant, date_cotisation, date_limite, periode, statut, note, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?)`,
+        params: [contributionId, memberId, groupeId, 2000, paidDate, dueDate, periodKey, statut, now],
       });
-      statements.push({
-        sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
-              VALUES (?, 'entree', 'cotisation', ?, ?, ?, ?, ?, ?)`,
-        params: [createId(), 2000, date, `Cotisation ${periodKey}`, memberId, contributionId, now],
-      });
+      if (paidDate) {
+        statements.push({
+          sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
+                VALUES (?, 'entree', 'cotisation', ?, ?, ?, ?, ?, ?)`,
+          params: [createId(), 2000, paidDate, `Cotisation ${periodKey}`, memberId, contributionId, now],
+        });
+      }
     });
   }
 
@@ -71,12 +69,14 @@ export function seedDemoData(runBatch: Batch): void {
     { type: "mariage", member: 1, montant: 30000, statut: "en_cours", description: "Participation aux frais de cérémonie" },
     { type: "deuil", member: 2, montant: 20000, statut: "verse", description: "Soutien à la famille en deuil" },
   ];
+  const aideDeadline = lastDayOfMonth(period);
 
   aids.forEach((aid) => {
     const id = createId();
+    const paymentDate = aid.statut === "verse" ? now : "";
     statements.push({
-      sql: `INSERT INTO aids (id, type, member_id, beneficiaire, montant, date_aide, description, statut, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      sql: `INSERT INTO aids (id, type, member_id, beneficiaire, montant, date_aide, date_limite, date_versement, description, statut, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       params: [
         id,
         aid.type,
@@ -84,12 +84,14 @@ export function seedDemoData(runBatch: Batch): void {
         `${members[aid.member].prenoms} ${members[aid.member].nom}`,
         aid.montant,
         now,
+        aideDeadline,
+        paymentDate,
         aid.description,
         aid.statut,
         now,
       ],
     });
-    if (aid.statut === "verse") {
+    if (paymentDate) {
       statements.push({
         sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
               VALUES (?, 'sortie', 'aide', ?, ?, ?, ?, ?, ?)`,

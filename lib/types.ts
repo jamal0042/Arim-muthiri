@@ -12,14 +12,17 @@ export type Member = {
   created_at: string;
 };
 
+export type ContributionStatut = "en_attente" | "payee" | "en_retard";
+
 export type Contribution = {
   id: string;
   member_id: string;
+  groupe_id: string;
   montant: number;
   date_cotisation: string;
   date_limite: string;
   periode: string;
-  statut: "payee" | "en_retard";
+  statut: ContributionStatut;
   note: string;
   created_at: string;
   member_nom?: string;
@@ -51,6 +54,8 @@ export type Asset = {
   localisation: string;
   created_at: string;
   en_circulation?: number;
+  emprunte?: number;
+  disponible?: number;
 };
 
 export type AssetMovement = {
@@ -68,7 +73,7 @@ export type AssetMovement = {
 };
 
 export type AideType = "dote" | "mariage" | "deuil";
-export type AideStatut = "en_cours" | "verse" | "cloture";
+export type AideStatut = "en_cours" | "verse" | "en_retard" | "cloture";
 
 export type Aid = {
   id: string;
@@ -77,6 +82,8 @@ export type Aid = {
   beneficiaire: string;
   montant: number;
   date_aide: string;
+  date_limite: string;
+  date_versement: string;
   description: string;
   statut: AideStatut;
   created_at: string;

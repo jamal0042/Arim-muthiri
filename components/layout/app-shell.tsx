@@ -44,9 +44,9 @@ function Brand({ compact = false }: { compact?: boolean }) {
         <Image src="/icons/logo.png" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold tracking-tight">Mutualité</span>
+        <span className="block truncate text-sm font-bold tracking-tight">ARIM</span>
         {!compact ? (
-          <span className="block truncate text-[11px] text-muted-foreground">Gestion solidaire</span>
+          <span className="block truncate text-[11px] text-muted-foreground">Groupe</span>
         ) : null}
       </span>
     </Link>

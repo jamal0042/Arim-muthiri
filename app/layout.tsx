@@ -6,17 +6,17 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Mutualité — Gestion solidaire",
-    template: "%s | Mutualité",
+    default: "ARIM — Groupe",
+    template: "%s | ARIM",
   },
   description:
     "Gestion des membres, cotisations, flux financiers, biens et aides de la mutualité, directement sur votre appareil.",
-  applicationName: "Mutualité",
+  applicationName: "ARIM",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Mutualité",
+    title: "ARIM",
   },
   icons: {
     icon: "/icons/icon-192.png",

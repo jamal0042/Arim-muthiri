@@ -9,6 +9,13 @@ import { Field, Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { useAids, useContributions, useMembers, useTransactions } from "@/lib/db/hooks";
+import { aideStatut, aideStatutLabels, aideTone } from "@/lib/aids";
+import {
+  contributionStatut,
+  contributionStatutLabels,
+  contributionTone,
+  isContributionPaid,
+} from "@/lib/contributions";
 import type { AideType } from "@/lib/types";
 import {
   cn,
@@ -46,7 +53,8 @@ export default function RapportsPage() {
     };
   }, [contributions, transactions, aids, members, mode, period, year]);
 
-  const totalContributions = scoped.contributions.reduce((sum, item) => sum + item.montant, 0);
+  const paidContributions = scoped.contributions.filter(isContributionPaid);
+  const totalContributions = paidContributions.reduce((sum, item) => sum + item.montant, 0);
   const entries = scoped.transactions.filter((item) => item.type === "entree").reduce((sum, item) => sum + item.montant, 0);
   const exits = scoped.transactions.filter((item) => item.type === "sortie").reduce((sum, item) => sum + item.montant, 0);
   const totalAids = scoped.aids.reduce((sum, item) => sum + item.montant, 0);
@@ -61,7 +69,9 @@ export default function RapportsPage() {
     return {
       key,
       label: monthName(index).slice(0, 3),
-      total: contributions.filter((item) => item.periode === key).reduce((sum, item) => sum + item.montant, 0),
+      total: contributions
+        .filter((item) => item.periode === key && isContributionPaid(item))
+        .reduce((sum, item) => sum + item.montant, 0),
     };
   });
   const maxMonthly = Math.max(...monthly.map((item) => item.total), 1);
@@ -83,16 +93,25 @@ export default function RapportsPage() {
       ["Type d'aide", "Nombre", "Montant"],
       ...aidsByType.map((item) => [typeLabels[item.type], item.count, item.total]),
       [],
-      ["Date", "Membre", "Montant", "Statut"],
+      ["Date de paiement", "Date limite", "Membre", "Montant", "Statut"],
       ...scoped.contributions.map((item) => [
         item.date_cotisation,
+        item.date_limite,
         fullName({ nom: item.member_nom ?? "", prenoms: item.member_prenoms }),
         item.montant,
-        item.statut,
+        contributionStatutLabels[contributionStatut(item)],
       ]),
       [],
-      ["Date", "Type", "Beneficiaire", "Montant", "Statut"],
-      ...scoped.aids.map((aid) => [aid.date_aide, typeLabels[aid.type], aid.beneficiaire, aid.montant, aid.statut]),
+      ["Date", "Date limite", "Type", "Membre", "Beneficiaire", "Montant", "Statut"],
+      ...scoped.aids.map((aid) => [
+        aid.date_aide,
+        aid.date_limite,
+        typeLabels[aid.type],
+        fullName({ nom: aid.member_nom ?? "", prenoms: aid.member_prenoms }),
+        aid.beneficiaire,
+        aid.montant,
+        aideStatutLabels[aideStatut(aid)],
+      ]),
     ];
     const csv = rows.map((row) => row.map(escapeCsv).join(";")).join("\n");
     downloadText(`rapport-${mode === "mois" ? period : year}.csv`, csv);
@@ -152,7 +171,7 @@ export default function RapportsPage() {
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Cotisations" value={formatMoney(totalContributions)} hint={`${scoped.contributions.length} versements`} icon={ChartNoAxesCombined} />
+        <StatCard label="Cotisations encaissées" value={formatMoney(totalContributions)} hint={`${paidContributions.length} versement(s)`} icon={ChartNoAxesCombined} />
         <StatCard label="Entrées" value={formatMoney(entries)} icon={Download} tone="success" />
         <StatCard label="Sorties" value={formatMoney(exits)} icon={FileText} tone="danger" />
         <StatCard label="Aides accordées" value={formatMoney(totalAids)} hint={`${scoped.aids.length} dossiers`} icon={ChartNoAxesCombined} tone="warning" />
@@ -213,7 +232,9 @@ export default function RapportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Détail des cotisations</CardTitle>
-            <CardDescription>{scoped.contributions.length} versement(s)</CardDescription>
+            <CardDescription>
+              {paidContributions.length} versement(s) · {scoped.contributions.length} cotisation(s) créée(s)
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {scoped.contributions.length === 0 ? (
@@ -223,19 +244,26 @@ export default function RapportsPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 bg-card text-xs text-muted-foreground uppercase">
                     <tr>
-                      <th className="py-2">Date</th>
+                      <th className="py-2">Paiement</th>
                       <th className="py-2">Membre</th>
+                      <th className="py-2">Statut</th>
                       <th className="py-2 text-right">Montant</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {scoped.contributions.map((item) => (
-                      <tr key={item.id}>
-                        <td className="py-2 text-muted-foreground">{formatDate(item.date_cotisation)}</td>
-                        <td className="py-2">{fullName({ nom: item.member_nom ?? "", prenoms: item.member_prenoms })}</td>
-                        <td className="py-2 text-right font-semibold tabular-nums">{formatMoney(item.montant)}</td>
-                      </tr>
-                    ))}
+                    {scoped.contributions.map((item) => {
+                      const statut = contributionStatut(item);
+                      return (
+                        <tr key={item.id}>
+                          <td className="py-2 text-muted-foreground">{formatDate(item.date_cotisation)}</td>
+                          <td className="py-2">{fullName({ nom: item.member_nom ?? "", prenoms: item.member_prenoms })}</td>
+                          <td className="py-2">
+                            <Badge tone={contributionTone(statut)}>{contributionStatutLabels[statut]}</Badge>
+                          </td>
+                          <td className="py-2 text-right font-semibold tabular-nums">{formatMoney(item.montant)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -257,8 +285,10 @@ export default function RapportsPage() {
                   <thead className="sticky top-0 bg-card text-xs text-muted-foreground uppercase">
                     <tr>
                       <th className="py-2">Date</th>
+                      <th className="py-2">Échéance</th>
                       <th className="py-2">Bénéficiaire</th>
                       <th className="py-2">Cas</th>
+                      <th className="py-2">Statut</th>
                       <th className="py-2 text-right">Montant</th>
                     </tr>
                   </thead>
@@ -266,8 +296,12 @@ export default function RapportsPage() {
                     {scoped.aids.map((aid) => (
                       <tr key={aid.id}>
                         <td className="py-2 text-muted-foreground">{formatDate(aid.date_aide)}</td>
+                        <td className="py-2 text-muted-foreground">{formatDate(aid.date_limite)}</td>
                         <td className="py-2">{aid.beneficiaire}</td>
                         <td className="py-2"><Badge tone="primary">{typeLabels[aid.type]}</Badge></td>
+                        <td className="py-2">
+                          <Badge tone={aideTone(aideStatut(aid))}>{aideStatutLabels[aideStatut(aid)]}</Badge>
+                        </td>
                         <td className="py-2 text-right font-semibold tabular-nums">{formatMoney(aid.montant)}</td>
                       </tr>
                     ))}

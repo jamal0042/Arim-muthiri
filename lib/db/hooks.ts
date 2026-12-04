@@ -39,7 +39,17 @@ export function useAssets(): Asset[] {
       MAX(0,
         (SELECT COUNT(*) FROM asset_movements s WHERE s.asset_id = a.id AND s.type = 'sortie') -
         (SELECT COUNT(*) FROM asset_movements r WHERE r.asset_id = a.id AND r.type = 'retour')
-      ) AS en_circulation
+      ) AS en_circulation,
+      MAX(0,
+        (SELECT COUNT(*) FROM asset_movements s WHERE s.asset_id = a.id AND s.type = 'sortie') -
+        (SELECT COUNT(*) FROM asset_movements r WHERE r.asset_id = a.id AND r.type = 'retour')
+      ) AS emprunte,
+      MAX(0, a.quantite -
+        MAX(0,
+          (SELECT COUNT(*) FROM asset_movements s WHERE s.asset_id = a.id AND s.type = 'sortie') -
+          (SELECT COUNT(*) FROM asset_movements r WHERE r.asset_id = a.id AND r.type = 'retour')
+        )
+      ) AS disponible
      FROM assets a
      ORDER BY a.designation COLLATE NOCASE`,
   );

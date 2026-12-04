@@ -12,9 +12,10 @@ import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { useAids, useContributions, useMembers } from "@/lib/db/hooks";
-import type { Member } from "@/lib/types";
+import { aideStatut, aideStatutLabels, aideTone } from "@/lib/aids";
+import { contributionStatut, contributionStatutLabels, contributionTone } from "@/lib/contributions";
+import type { AideType, Member } from "@/lib/types";
 import {
-  cn,
   createId,
   formatCongolesePhone,
   formatDate,
@@ -23,6 +24,8 @@ import {
   initials,
   toISODate,
 } from "@/lib/utils";
+
+const aideTypeLabels: Record<AideType, string> = { dote: "Dot", mariage: "Mariage", deuil: "Deuil" };
 
 type FormState = {
   nom: string;
@@ -405,14 +408,45 @@ export default function MembersPage() {
                 <p className="text-sm text-muted-foreground">Aucune cotisation enregistrée.</p>
               ) : (
                 <ul className="space-y-2">
-                  {detailContributions.slice(0, 4).map((item) => (
-                    <li key={item.id} className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2 text-sm">
-                      <span>{formatDate(item.date_cotisation)}</span>
-                      <span className={cn("font-semibold", item.statut === "en_retard" && "text-warning")}>
-                        {formatMoney(item.montant)}
-                      </span>
-                    </li>
-                  ))}
+                  {detailContributions.slice(0, 4).map((item) => {
+                    const statut = contributionStatut(item);
+                    return (
+                      <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+                        <span className="text-muted-foreground">
+                          {item.date_cotisation
+                            ? formatDate(item.date_cotisation)
+                            : `Échéance ${formatDate(item.date_limite)}`}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={contributionTone(statut)}>{contributionStatutLabels[statut]}</Badge>
+                          <span className="font-semibold tabular-nums">{formatMoney(item.montant)}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground uppercase">Dernières aides</p>
+              {detailAids.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucune aide enregistrée.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {detailAids.slice(0, 4).map((aid) => {
+                    const statut = aideStatut(aid);
+                    return (
+                      <li key={aid.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+                        <span className="text-muted-foreground">
+                          {aideTypeLabels[aid.type]} · échéance {formatDate(aid.date_limite)}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={aideTone(statut)}>{aideStatutLabels[statut]}</Badge>
+                          <span className="font-semibold tabular-nums">{formatMoney(aid.montant)}</span>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

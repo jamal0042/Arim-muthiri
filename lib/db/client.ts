@@ -13,8 +13,23 @@ async function getSql(): Promise<SqlJsStatic> {
   return sqlPromise;
 }
 
+function addColumnIfMissing(db: Database, table: string, column: string, definition: string): void {
+  const tableInfo = db.exec(`PRAGMA table_info(${table})`)[0];
+  const columns = new Set((tableInfo?.values ?? []).map((row) => String(row[1])));
+  if (!columns.has(column)) {
+    db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 function ensureSchema(db: Database): void {
   db.run(SCHEMA_SQL);
+  addColumnIfMissing(db, "contributions", "groupe_id", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "aids", "date_limite", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "aids", "date_versement", "TEXT NOT NULL DEFAULT ''");
+  db.run("CREATE INDEX IF NOT EXISTS idx_contributions_groupe ON contributions(groupe_id)");
+  db.run("CREATE INDEX IF NOT EXISTS idx_aids_date_limite ON aids(date_limite)");
+  db.run("CREATE INDEX IF NOT EXISTS idx_aids_member ON aids(member_id)");
+  db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '3')");
 }
 
 export async function openDatabase(): Promise<Database> {

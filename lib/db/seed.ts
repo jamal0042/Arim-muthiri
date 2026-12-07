@@ -101,10 +101,13 @@ export function seedDemoData(runBatch: Batch): void {
   });
 
   const assets = [
-    { designation: "Tentes de réception", categorie: "équipement", quantite: 4, valeur: 150000, etat: "bon", lieu: "Réserve principale" },
-    { designation: "Chaises pliantes", categorie: "mobilier", quantite: 60, valeur: 5000, etat: "bon", lieu: "Réserve principale" },
-    { designation: "Casseroles et ustensiles", categorie: "cuisine", quantite: 12, valeur: 12000, etat: "usé", lieu: "Local cuisine" },
+    { designation: "Tentes de réception", categorie: "équipement", quantite: 4, valeur: 150000, location: 15000, etat: "bon", lieu: "Réserve principale" },
+    { designation: "Chaises pliantes", categorie: "mobilier", quantite: 60, valeur: 5000, location: 2500, etat: "bon", lieu: "Réserve principale" },
+    { designation: "Casseroles et ustensiles", categorie: "cuisine", quantite: 12, valeur: 12000, location: 5000, etat: "usé", lieu: "Local cuisine" },
   ];
+
+  const demoBorrower = memberIds[3];
+  const demoBorrowerName = `${members[3].prenoms} ${members[3].nom}`;
 
   assets.forEach((asset) => {
     const id = createId();
@@ -114,9 +117,19 @@ export function seedDemoData(runBatch: Batch): void {
       params: [id, asset.designation, asset.categorie, asset.quantite, asset.valeur, asset.etat, now, asset.lieu, now],
     });
     statements.push({
-      sql: `INSERT INTO asset_movements (id, asset_id, member_id, type, date_mouvement, date_retour_prevue, motif, created_at)
-            VALUES (?, ?, ?, 'sortie', ?, ?, ?, ?)`,
-      params: [createId(), id, memberIds[0], now, `${period}-28`, "Cérémonie communautaire", now],
+      sql: `INSERT INTO asset_movements (id, asset_id, member_id, type, date_mouvement, date_retour_prevue, beneficiaire, montant_location, exonere, etat_retour, motif, created_at)
+            VALUES (?, ?, ?, 'sortie', ?, ?, ?, ?, 0, '', ?, ?)`,
+      params: [
+        createId(),
+        id,
+        demoBorrower,
+        now,
+        `${period}-28`,
+        demoBorrowerName,
+        asset.location,
+        "Cérémonie communautaire",
+        now,
+      ],
     });
   });
 

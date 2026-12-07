@@ -38,9 +38,11 @@ export default function RapportsPage() {
   const transactions = useTransactions();
   const aids = useAids();
   const members = useMembers();
+  const movements = useAssetMovements();
   const [mode, setMode] = useState<"mois" | "annee">("mois");
   const [period, setPeriod] = useState(currentPeriod);
   const [year, setYear] = useState(currentYear);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const years = Array.from({ length: 7 }, (_, index) => currentYear() - 5 + index);
 
@@ -51,8 +53,11 @@ export default function RapportsPage() {
       transactions: transactions.filter((item) => match(item.date_operation)),
       aids: aids.filter((item) => match(item.date_aide)),
       members: members.filter((item) => match(item.date_adhesion)),
+      locations: movements.filter(
+        (item) => item.type === "retour" && item.etat_retour === "bon" && item.montant_location > 0 && match(item.date_mouvement),
+      ),
     };
-  }, [contributions, transactions, aids, members, mode, period, year]);
+  }, [contributions, transactions, aids, members, movements, mode, period, year]);
 
   const paidContributions = scoped.contributions.filter(isContributionPaid);
   const totalContributions = paidContributions.reduce((sum, item) => sum + item.montant, 0);

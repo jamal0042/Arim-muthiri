@@ -91,5 +91,5 @@ CREATE INDEX IF NOT EXISTS idx_aids_date ON aids(date_aide);
 CREATE INDEX IF NOT EXISTS idx_aids_member ON aids(member_id);
 CREATE INDEX IF NOT EXISTS idx_movements_asset ON asset_movements(asset_id);
 
-INSERT OR IGNORE INTO settings (key, value) VALUES ('schema_version', '3');
+INSERT OR IGNORE INTO settings (key, value) VALUES ('schema_version', '4');
 `;

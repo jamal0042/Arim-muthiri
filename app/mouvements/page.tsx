@@ -15,7 +15,7 @@ import { useMembers, useTransactions } from "@/lib/db/hooks";
 import type { Transaction } from "@/lib/types";
 import { cn, createId, formatDate, formatMoney, fullName, toISODate } from "@/lib/utils";
 
-const categories = ["adhesion", "cotisation", "aide", "achat", "don", "autre"];
+const categories = ["adhesion", "cotisation", "location", "aide", "achat", "don", "autre"];
 
 type FormState = {
   type: "entree" | "sortie";

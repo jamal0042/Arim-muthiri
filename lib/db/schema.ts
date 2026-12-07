@@ -57,6 +57,10 @@ CREATE TABLE IF NOT EXISTS asset_movements (
   type TEXT NOT NULL CHECK (type IN ('sortie', 'retour')),
   date_mouvement TEXT NOT NULL,
   date_retour_prevue TEXT NOT NULL DEFAULT '',
+  beneficiaire TEXT NOT NULL DEFAULT '',
+  montant_location REAL NOT NULL DEFAULT 0,
+  exonere INTEGER NOT NULL DEFAULT 0,
+  etat_retour TEXT NOT NULL DEFAULT '',
   motif TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );

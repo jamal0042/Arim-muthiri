@@ -26,10 +26,14 @@ function ensureSchema(db: Database): void {
   addColumnIfMissing(db, "contributions", "groupe_id", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "aids", "date_limite", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "aids", "date_versement", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "asset_movements", "beneficiaire", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "asset_movements", "montant_location", "REAL NOT NULL DEFAULT 0");
+  addColumnIfMissing(db, "asset_movements", "exonere", "INTEGER NOT NULL DEFAULT 0");
+  addColumnIfMissing(db, "asset_movements", "etat_retour", "TEXT NOT NULL DEFAULT ''");
   db.run("CREATE INDEX IF NOT EXISTS idx_contributions_groupe ON contributions(groupe_id)");
   db.run("CREATE INDEX IF NOT EXISTS idx_aids_date_limite ON aids(date_limite)");
   db.run("CREATE INDEX IF NOT EXISTS idx_aids_member ON aids(member_id)");
-  db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '3')");
+  db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '4')");
 }
 
 export async function openDatabase(): Promise<Database> {

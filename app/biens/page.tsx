@@ -112,11 +112,18 @@ export default function BiensPage() {
   };
 
   const openMovementForm = (
-    assetId = assets.find((asset) => availableCount(asset) > 0)?.id ?? assets[0]?.id ?? "",
+    assetId?: string,
     memberId = members.find((member) => member.actif === 1)?.id ?? "",
     type: MovementForm["type"] = "sortie",
   ) => {
-    setMovementForm(emptyMovementForm(assetId, memberId, type));
+    const defaultAssetId =
+      assetId ??
+      (type === "retour"
+        ? assets.find((asset) => borrowedCount(asset) > 0)?.id
+        : assets.find((asset) => availableCount(asset) > 0)?.id) ??
+      assets[0]?.id ??
+      "";
+    setMovementForm(emptyMovementForm(defaultAssetId, memberId, type));
     setFormError("");
     setMovementModalOpen(true);
   };
@@ -180,8 +187,12 @@ export default function BiensPage() {
     const available = availableCount(asset);
     if (movementForm.type === "sortie" && available < 1) {
       setFormError(
-        `Plus aucun exemplaire disponible pour « ${asset.designation} » (${borrowed} emprunté(s) sur ${asset.quantite}).`,
+        `Plus aucun exemplaire disponible pour A� ${asset.designation} A� (${borrowed} empruntAc(s) sur ${asset.quantite}).`,
       );
+      return;
+    }
+    if (movementForm.type === "sortie" && asset.etat !== "bon") {
+      setFormError(`Ce bien ne peut pas être prêté car son état est "${asset.etat}".`);
       return;
     }
     if (movementForm.type === "retour" && borrowed < 1) {
@@ -213,6 +224,11 @@ export default function BiensPage() {
   };
 
   const selectedAsset = assets.find((asset) => asset.id === movementForm.asset_id);
+  const movementAssets = assets.filter((asset) => {
+    if (asset.id === movementForm.asset_id) return true;
+    if (movementForm.type === "retour") return borrowedCount(asset) > 0;
+    return availableCount(asset) > 0 && asset.etat === "bon";
+  });
   const selectableMembers =
     movementForm.type === "retour" ? members : members.filter((member) => member.actif === 1);
 
@@ -317,9 +333,9 @@ export default function BiensPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => openMovementForm(asset.id, "", "sortie")}
-                          disabled={availableCount(asset) < 1}
-                          aria-label="Prêter un exemplaire"
-                          title="Prêter un exemplaire"
+                          disabled={availableCount(asset) < 1 || asset.etat !== "bon"}
+                          aria-label="PrA�ter un exemplaire"
+                          title={asset.etat !== "bon" ? "Bien non disponible au prêt (état)" : "PrA�ter un exemplaire"}
                         >
                           <ArrowUpFromLine className="h-4 w-4" />
                         </Button>
@@ -538,15 +554,26 @@ export default function BiensPage() {
             className="sm:col-span-2"
             hint={
               selectedAsset
-                ? `${borrowedCount(selectedAsset)} emprunté(s) · ${availableCount(selectedAsset)} disponible(s) sur ${selectedAsset.quantite}`
+                ? `État: ${selectedAsset.etat} · ${availableCount(selectedAsset)} disponible(s) · ${borrowedCount(selectedAsset)} emprunté(s) sur ${selectedAsset.quantite}`
                 : undefined
             }
           >
             <Select value={movementForm.asset_id} onChange={(event) => setMovementForm({ ...movementForm, asset_id: event.target.value })} required>
-              <option value="">Choisir un bien</option>
-              {assets.map((asset) => (
+              <option value="">
+                {movementForm.type === "retour"
+                  ? "Choisir un bien emprunté"
+                  : "Choisir un bien disponible"}
+              </option>
+              {movementAssets.length === 0 ? (
+                <option value="" disabled>
+                  {movementForm.type === "retour"
+                    ? "Aucun bien actuellement emprunté"
+                    : "Aucun bien disponible"}
+                </option>
+              ) : null}
+              {movementAssets.map((asset) => (
                 <option key={asset.id} value={asset.id}>
-                  {asset.designation} — {availableCount(asset)} disponible(s)
+                  {asset.designation} — {availableCount(asset)} dispo / {borrowedCount(asset)} emprunté(s) sur {asset.quantite}
                 </option>
               ))}
             </Select>
@@ -562,7 +589,21 @@ export default function BiensPage() {
           <Field label="Mouvement" required>
             <Select
               value={movementForm.type}
-              onChange={(event) => setMovementForm({ ...movementForm, type: event.target.value as MovementForm["type"] })}
+              onChange={(event) => {
+                const nextType = event.target.value as MovementForm["type"];
+                const currentAsset = assets.find((asset) => asset.id === movementForm.asset_id);
+                const currentAssetValid =
+                  currentAsset !== undefined &&
+                  (nextType === "retour" ? borrowedCount(currentAsset) > 0 : availableCount(currentAsset) > 0);
+                const fallbackAsset =
+                  (currentAssetValid ? currentAsset : undefined) ??
+                  assets.find((asset) => (nextType === "retour" ? borrowedCount(asset) > 0 : availableCount(asset) > 0));
+                setMovementForm({
+                  ...movementForm,
+                  type: nextType,
+                  asset_id: fallbackAsset?.id ?? "",
+                });
+              }}
             >
               <option value="sortie">Sortie / prêt</option>
               <option value="retour">Retour</option>

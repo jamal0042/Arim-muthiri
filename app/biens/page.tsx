@@ -249,11 +249,16 @@ export default function BiensPage() {
 
       const isExternal = movementForm.locataire_type === "externe";
       const member = members.find((item) => item.id === movementForm.member_id);
-      if (!isExternal && !member) {
-        setFormError("Sélectionnez le membre qui loue le bien.");
-        return;
+      let beneficiaire = movementForm.beneficiaire.trim();
+      let borrowerMemberId: string | null = null;
+      if (!isExternal) {
+        if (!member) {
+          setFormError("Sélectionnez le membre qui loue le bien.");
+          return;
+        }
+        beneficiaire = fullName(member);
+        borrowerMemberId = member.id;
       }
-      const beneficiaire = isExternal ? movementForm.beneficiaire.trim() : fullName(member);
       if (!beneficiaire) {
         setFormError("Indiquez le nom du locataire.");
         return;
@@ -273,7 +278,7 @@ export default function BiensPage() {
         [
           createId(),
           asset.id,
-          isExternal ? null : member.id,
+          borrowerMemberId,
           movementForm.date_mouvement,
           movementForm.date_retour_prevue,
           beneficiaire,

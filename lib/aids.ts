@@ -34,3 +34,11 @@ export function aideTone(statut: AideStatut): "success" | "warning" | "neutral" 
   if (statut === "cloture") return "neutral";
   return "info";
 }
+
+export function aidExemptMemberIds(aids: Aid[]): Set<string> {
+  const ids = new Set<string>();
+  for (const aid of aids) {
+    if (aid.statut !== "cloture") ids.add(aid.member_id);
+  }
+  return ids;
+}

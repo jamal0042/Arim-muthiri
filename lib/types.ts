@@ -61,10 +61,14 @@ export type Asset = {
 export type AssetMovement = {
   id: string;
   asset_id: string;
-  member_id: string;
+  member_id: string | null;
   type: "sortie" | "retour";
   date_mouvement: string;
   date_retour_prevue: string;
+  beneficiaire: string;
+  montant_location: number;
+  exonere: number;
+  etat_retour: string;
   motif: string;
   created_at: string;
   asset_designation?: string;

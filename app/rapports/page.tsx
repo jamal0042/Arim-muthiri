@@ -182,11 +182,11 @@ export default function RapportsPage() {
         description="Rapports mensuels et annuels de la mutualité"
         action={
           <>
-            <Button variant="outline" onClick={() => window.print()}>
-              <Printer className="h-4 w-4" />
-              Imprimer
+            <Button onClick={() => void exportPdf()} disabled={pdfBusy}>
+              <Download className="h-4 w-4" />
+              {pdfBusy ? "Génération…" : "Télécharger PDF"}
             </Button>
-            <Button onClick={exportCsv}>
+            <Button variant="outline" onClick={exportCsv}>
               <Download className="h-4 w-4" />
               Exporter CSV
             </Button>

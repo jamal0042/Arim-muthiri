@@ -64,6 +64,7 @@ export default function RapportsPage() {
   const entries = scoped.transactions.filter((item) => item.type === "entree").reduce((sum, item) => sum + item.montant, 0);
   const exits = scoped.transactions.filter((item) => item.type === "sortie").reduce((sum, item) => sum + item.montant, 0);
   const totalAids = scoped.aids.reduce((sum, item) => sum + item.montant, 0);
+  const totalLocations = scoped.locations.reduce((sum, item) => sum + item.montant_location, 0);
   const aidsByType = (["dote", "mariage", "deuil"] as AideType[]).map((type) => ({
     type,
     count: scoped.aids.filter((aid) => aid.type === type).length,

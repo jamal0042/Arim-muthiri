@@ -124,6 +124,57 @@ export default function RapportsPage() {
     downloadText(`rapport-${mode === "mois" ? period : year}.csv`, csv);
   };
 
+  const exportPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await downloadReportPdf({
+        reportTitle: title,
+        periodLabel: mode === "mois" ? formatPeriod(period) : `Année ${year}`,
+        generatedAt: new Date().toLocaleString("fr-CD", { dateStyle: "long", timeStyle: "short" }),
+        summary: [
+          { label: "Cotisations encaissées", value: formatMoney(totalContributions) },
+          { label: "Entrées", value: formatMoney(entries) },
+          { label: "Sorties", value: formatMoney(exits) },
+          { label: "Solde", value: formatMoney(entries - exits) },
+          { label: "Aides accordées", value: formatMoney(totalAids) },
+          { label: "Locations encaissées", value: formatMoney(totalLocations) },
+        ],
+        aidsByType: aidsByType.map((item) => ({
+          label: typeLabels[item.type],
+          count: item.count,
+          total: item.total,
+        })),
+        contributions: scoped.contributions.map((item) => ({
+          date: item.date_cotisation,
+          member: fullName({ nom: item.member_nom ?? "", prenoms: item.member_prenoms }),
+          statut: contributionStatutLabels[contributionStatut(item)],
+          montant: item.montant,
+        })),
+        aids: scoped.aids.map((aid) => ({
+          date: aid.date_aide,
+          echeance: aid.date_limite,
+          beneficiaire: aid.beneficiaire,
+          cas: typeLabels[aid.type],
+          statut: aideStatutLabels[aideStatut(aid)],
+          montant: aid.montant,
+        })),
+        locations: scoped.locations.map((item) => ({
+          date: item.date_mouvement,
+          bien: item.asset_designation ?? "Bien",
+          locataire: item.member_id
+            ? fullName({ nom: item.member_nom ?? "", prenoms: item.member_prenoms })
+            : item.beneficiaire || "Externe",
+          montant: item.montant_location,
+        })),
+      });
+    } catch (cause) {
+      console.error("Échec de la génération du PDF", cause);
+      window.print();
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <>
       <PageHeader

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChartNoAxesCombined, Download, FileText, Printer } from "lucide-react";
+import { CalendarDays, ChartNoAxesCombined, Download, FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import { useAids, useContributions, useMembers, useTransactions } from "@/lib/db/hooks";
+import { useAids, useAssetMovements, useContributions, useMembers, useTransactions } from "@/lib/db/hooks";
 import { aideStatut, aideStatutLabels, aideTone } from "@/lib/aids";
 import {
   contributionStatut,
@@ -16,6 +16,7 @@ import {
   contributionTone,
   isContributionPaid,
 } from "@/lib/contributions";
+import { downloadReportPdf } from "@/lib/report-pdf";
 import type { AideType } from "@/lib/types";
 import {
   cn,

@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS members (
   adresse TEXT NOT NULL DEFAULT '',
   telephone TEXT NOT NULL DEFAULT '',
   montant_adhesion REAL NOT NULL DEFAULT 0,
+  avance REAL NOT NULL DEFAULT 0,
   date_adhesion TEXT NOT NULL,
   actif INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
@@ -91,5 +92,5 @@ CREATE INDEX IF NOT EXISTS idx_aids_date ON aids(date_aide);
 CREATE INDEX IF NOT EXISTS idx_aids_member ON aids(member_id);
 CREATE INDEX IF NOT EXISTS idx_movements_asset ON asset_movements(asset_id);
 
-INSERT OR IGNORE INTO settings (key, value) VALUES ('schema_version', '4');
+INSERT OR IGNORE INTO settings (key, value) VALUES ('schema_version', '5');
 `;

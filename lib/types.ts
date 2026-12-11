@@ -7,6 +7,7 @@ export type Member = {
   adresse: string;
   telephone: string;
   montant_adhesion: number;
+  avance: number;
   date_adhesion: string;
   actif: number;
   created_at: string;

@@ -23,6 +23,7 @@ function addColumnIfMissing(db: Database, table: string, column: string, definit
 
 function ensureSchema(db: Database): void {
   db.run(SCHEMA_SQL);
+  addColumnIfMissing(db, "members", "avance", "REAL NOT NULL DEFAULT 0");
   addColumnIfMissing(db, "contributions", "groupe_id", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "aids", "date_limite", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "aids", "date_versement", "TEXT NOT NULL DEFAULT ''");
@@ -33,7 +34,7 @@ function ensureSchema(db: Database): void {
   db.run("CREATE INDEX IF NOT EXISTS idx_contributions_groupe ON contributions(groupe_id)");
   db.run("CREATE INDEX IF NOT EXISTS idx_aids_date_limite ON aids(date_limite)");
   db.run("CREATE INDEX IF NOT EXISTS idx_aids_member ON aids(member_id)");
-  db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '4')");
+  db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('schema_version', '5')");
 }
 
 export async function openDatabase(): Promise<Database> {

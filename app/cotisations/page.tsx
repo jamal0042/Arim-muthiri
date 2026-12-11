@@ -166,20 +166,33 @@ export default function ContributionsPage() {
 
     const groupeId = createId();
     const createdAt = toISODate();
-    const statements = members.map((member) => ({
-      sql: `INSERT INTO contributions (id, member_id, groupe_id, montant, date_cotisation, date_limite, periode, statut, note, created_at)
-            VALUES (?, ?, ?, ?, '', ?, ?, 'en_attente', ?, ?)`,
-      params: [
-        createId(),
-        member.id,
-        groupeId,
-        amount,
-        createForm.date_limite,
-        periode,
-        createForm.note.trim(),
-        createdAt,
-      ] as DbParams,
-    }));
+    const statements: { sql: string; params: DbParams }[] = [];
+    for (const member of members) {
+      const usesAdvance = Number(member.avance ?? 0) + 1e-9 >= amount;
+      const statut = usesAdvance ? (createdAt > createForm.date_limite ? "en_retard" : "payee") : "en_attente";
+      statements.push({
+        sql: `INSERT INTO contributions (id, member_id, groupe_id, montant, date_cotisation, date_limite, periode, statut, note, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [
+          createId(),
+          member.id,
+          groupeId,
+          amount,
+          usesAdvance ? createdAt : "",
+          createForm.date_limite,
+          periode,
+          statut,
+          createForm.note.trim(),
+          createdAt,
+        ] as DbParams,
+      });
+      if (usesAdvance) {
+        statements.push({
+          sql: "UPDATE members SET avance = MAX(0, avance - ?) WHERE id = ?",
+          params: [amount, member.id] as DbParams,
+        });
+      }
+    }
     runBatch(statements);
     setPeriod(periode);
     setModalOpen(false);
@@ -188,6 +201,7 @@ export default function ContributionsPage() {
   const openPayment = (item: Contribution) => {
     setPaymentTarget(item);
     setPaymentDate(toISODate());
+    setPaymentAmount(String(item.montant));
     setPaymentError("");
   };
 
@@ -199,27 +213,56 @@ export default function ContributionsPage() {
       setPaymentError("Cette cotisation a déjà été réglée.");
       return;
     }
+    const amount = Number(paymentAmount);
+    if (!Number.isFinite(amount) || amount < current.montant) {
+      setPaymentError("Le montant reçu doit être au moins égal au montant de la cotisation.");
+      return;
+    }
     const date = paymentDate || toISODate();
     const statut = date > current.date_limite ? "en_retard" : "payee";
-    runBatch([
+    const surplus = Math.max(0, amount - current.montant);
+    const { covered, remaining } = allocateSurplus(
+      futureUnpaidContributions(allContributions, current.member_id, current.periode),
+      surplus,
+    );
+    const memberLabel = fullName({ nom: current.member_nom ?? "", prenoms: current.member_prenoms });
+    const extras = [
+      covered.length > 0 ? `+ ${covered.length} mois suivant(s)` : "",
+      remaining > 0 ? `avance ${formatMoney(remaining)}` : "",
+    ].filter(Boolean);
+    const statements: { sql: string; params: DbParams }[] = [
       {
         sql: "UPDATE contributions SET date_cotisation = ?, statut = ? WHERE id = ?",
-        params: [date, statut, current.id],
+        params: [date, statut, current.id] as DbParams,
       },
       {
         sql: `INSERT INTO transactions (id, type, categorie, montant, date_operation, description, member_id, reference_id, created_at)
               VALUES (?, 'entree', 'cotisation', ?, ?, ?, ?, ?, ?)`,
         params: [
           createId(),
-          current.montant,
+          amount,
           date,
-          `Cotisation ${formatPeriod(current.periode)} — ${fullName({ nom: current.member_nom ?? "", prenoms: current.member_prenoms })}`,
+          `Cotisation ${formatPeriod(current.periode)} — ${memberLabel}${extras.length > 0 ? ` (${extras.join(", ")})` : ""}`,
           current.member_id,
           current.id,
           toISODate(),
-        ],
+        ] as DbParams,
       },
-    ]);
+    ];
+    for (const row of covered) {
+      const rowStatut = date > row.date_limite ? "en_retard" : "payee";
+      statements.push({
+        sql: "UPDATE contributions SET date_cotisation = ?, statut = ? WHERE id = ?",
+        params: [date, rowStatut, row.id] as DbParams,
+      });
+    }
+    if (remaining > 0) {
+      statements.push({
+        sql: "UPDATE members SET avance = avance + ? WHERE id = ?",
+        params: [remaining, current.member_id] as DbParams,
+      });
+    }
+    runBatch(statements);
     setPaymentTarget(null);
   };
 

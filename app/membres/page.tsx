@@ -193,7 +193,7 @@ export default function MembersPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Membres enregistrés" value={String(members.length)} icon={UsersRound} />
         <StatCard
           label="Membres actifs"
@@ -202,6 +202,7 @@ export default function MembersPage() {
           tone="success"
         />
         <StatCard label="Total des adhésions" value={formatMoney(totalAdhesions)} icon={UserPlus} tone="info" />
+        <StatCard label="Avances détenues" value={formatMoney(totalAvances)} icon={Wallet} tone="info" />
       </div>
 
       <div className="mt-6">
@@ -389,10 +390,14 @@ export default function MembersPage() {
                 {detail.adresse}
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
               <div className="rounded-xl border border-border p-3">
                 <p className="text-xs text-muted-foreground">Adhésion</p>
                 <p className="mt-1 text-sm font-semibold">{formatMoney(detail.montant_adhesion)}</p>
+              </div>
+              <div className="rounded-xl border border-border p-3">
+                <p className="text-xs text-muted-foreground">Avance</p>
+                <p className="mt-1 text-sm font-semibold">{formatMoney(detail.avance ?? 0)}</p>
               </div>
               <div className="rounded-xl border border-border p-3">
                 <p className="text-xs text-muted-foreground">Cotisations</p>

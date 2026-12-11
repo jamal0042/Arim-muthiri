@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Pencil, Phone, Search, Trash2, UserPlus, UsersRound } from "lucide-react";
+import { MapPin, Pencil, Phone, Search, Trash2, UserPlus, UsersRound, Wallet } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useDatabase } from "@/components/providers/database-provider";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +69,7 @@ export default function MembersPage() {
   }, [members, search]);
 
   const totalAdhesions = members.reduce((sum, member) => sum + member.montant_adhesion, 0);
+  const totalAvances = members.reduce((sum, member) => sum + (member.avance ?? 0), 0);
 
   const openCreate = () => {
     setEditing(null);

@@ -54,6 +54,33 @@ function sum(rows: Contribution[]): number {
   return rows.reduce((total, item) => total + item.montant, 0);
 }
 
+function futureUnpaidContributions(
+  contributions: Contribution[],
+  memberId: string,
+  periode: string,
+): Contribution[] {
+  return contributions
+    .filter((item) => item.member_id === memberId && item.periode > periode && !isContributionPaid(item))
+    .sort((a, b) => a.periode.localeCompare(b.periode));
+}
+
+function allocateSurplus(
+  rows: Contribution[],
+  surplus: number,
+): { covered: Contribution[]; remaining: number } {
+  let remaining = surplus;
+  const covered: Contribution[] = [];
+  for (const row of rows) {
+    if (remaining + 1e-9 >= row.montant) {
+      covered.push(row);
+      remaining -= row.montant;
+    } else {
+      break;
+    }
+  }
+  return { covered, remaining };
+}
+
 export default function ContributionsPage() {
   const { runBatch } = useDatabase();
   const members = useMembers(true);
@@ -65,6 +92,7 @@ export default function ContributionsPage() {
   const [formError, setFormError] = useState("");
   const [paymentTarget, setPaymentTarget] = useState<Contribution | null>(null);
   const [paymentDate, setPaymentDate] = useState(toISODate);
+  const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentError, setPaymentError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 

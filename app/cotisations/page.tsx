@@ -128,6 +128,15 @@ export default function ContributionsPage() {
   const pendingRows = periodContributions.filter((item) => contributionStatut(item) === "en_attente");
   const lateRows = periodContributions.filter((item) => contributionStatut(item) === "en_retard");
 
+  const paymentSurplus = paymentTarget ? Number(paymentAmount) - paymentTarget.montant : 0;
+  const paymentPreview =
+    paymentTarget && Number.isFinite(paymentSurplus) && paymentSurplus > 0
+      ? allocateSurplus(
+          futureUnpaidContributions(allContributions, paymentTarget.member_id, paymentTarget.periode),
+          paymentSurplus,
+        )
+      : { covered: [] as Contribution[], remaining: 0 };
+
   const openCreate = () => {
     setCreateForm(emptyCreateForm(period));
     setFormError("");

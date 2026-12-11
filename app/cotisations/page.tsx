@@ -512,6 +512,20 @@ export default function ContributionsPage() {
         }
       >
         <form id="payment-form" onSubmit={savePayment} className="grid gap-4">
+          <Field
+            label="Montant reçu"
+            required
+            hint="Saisissez un montant supérieur à la cotisation pour régler automatiquement les mois suivants."
+          >
+            <Input
+              type="number"
+              min={paymentTarget?.montant ?? 1}
+              step="1"
+              value={paymentAmount}
+              onChange={(event) => setPaymentAmount(event.target.value)}
+              required
+            />
+          </Field>
           <Field label="Date du paiement" required hint="Le statut est déterminé par rapport à l'échéance de la cotisation créée.">
             <Input
               type="date"
@@ -533,6 +547,20 @@ export default function ContributionsPage() {
                 ? "Ce paiement sera enregistré comme en retard."
                 : "Ce paiement sera enregistré comme payé dans les délais."}
             </p>
+          ) : null}
+          {paymentTarget && Number.isFinite(paymentSurplus) && paymentSurplus > 0 ? (
+            <div className="rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary">
+              <p className="font-semibold">Surplus : {formatMoney(paymentSurplus)}</p>
+              {paymentPreview.covered.length > 0 ? (
+                <p>
+                  Mois suivants réglés :{" "}
+                  {paymentPreview.covered.map((row) => formatPeriod(row.periode)).join(", ")}
+                </p>
+              ) : null}
+              {paymentPreview.remaining > 0 ? (
+                <p>Reste conservé comme avance pour les prochains mois : {formatMoney(paymentPreview.remaining)}</p>
+              ) : null}
+            </div>
           ) : null}
           {paymentError ? (
             <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{paymentError}</p>

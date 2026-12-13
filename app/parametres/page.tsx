@@ -1,16 +1,23 @@
 "use client";
 
-import { Database, Download, Info, RotateCcw, Sparkles, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { Database, Download, Info, RotateCcw, Sparkles, Upload, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { useDatabase } from "@/components/providers/database-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Field, Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
-import { useAids, useAssets, useContributions, useMembers, useTransactions } from "@/lib/db/hooks";
+import { useAids, useAssets, useContributions, useMembers, useSettings, useTransactions } from "@/lib/db/hooks";
 import { seedDemoData } from "@/lib/db/seed";
+import {
+  EMPTY_RESPONSABLES,
+  RESPONSABLES_KEYS,
+  responsablesFromSettings,
+  type Responsables,
+} from "@/lib/settings";
 
 function downloadBytes(bytes: Uint8Array, filename: string): void {
   const blob = new Blob([bytes as BlobPart], { type: "application/x-sqlite3" });

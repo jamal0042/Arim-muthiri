@@ -40,6 +40,8 @@ export default function RapportsPage() {
   const aids = useAids();
   const members = useMembers();
   const movements = useAssetMovements();
+  const settings = useSettings();
+  const responsables = responsablesFromSettings(settings);
   const [mode, setMode] = useState<"mois" | "annee">("mois");
   const [period, setPeriod] = useState(currentPeriod);
   const [year, setYear] = useState(currentYear);

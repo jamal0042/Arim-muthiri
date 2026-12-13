@@ -89,9 +89,31 @@ export default function RapportsPage() {
   const title = mode === "mois" ? `Rapport de ${formatPeriod(period)}` : `Rapport annuel ${year}`;
 
   const exportCsv = () => {
+    const signatureRows: (string | number)[][] = [];
+    if (hasResponsables(responsables)) {
+      if (responsables.secretaireNom || responsables.secretaireTelephone) {
+        signatureRows.push([
+          "La Secrétaire",
+          [responsables.secretaireNom, responsables.secretaireTelephone ? `Tél. ${responsables.secretaireTelephone}` : ""]
+            .filter(Boolean)
+            .join(" — "),
+        ]);
+      }
+      if (responsables.presidentNom || responsables.presidentTelephone) {
+        signatureRows.push([
+          "Le Président",
+          [responsables.presidentNom, responsables.presidentTelephone ? `Tél. ${responsables.presidentTelephone}` : ""]
+            .filter(Boolean)
+            .join(" — "),
+        ]);
+      }
+      if (signatureRows.length > 0) signatureRows.push([]);
+    }
+
     const rows: (string | number)[][] = [
       ["RAPPORT MUTUALITE", title],
       [],
+      ...signatureRows,
       ["Indicateur", "Valeur"],
       ["Cotisations", totalContributions],
       ["Entrees", entries],
@@ -142,6 +164,14 @@ export default function RapportsPage() {
           { label: "Aides accordées", value: formatMoney(totalAids) },
           { label: "Locations encaissées", value: formatMoney(totalLocations) },
         ],
+        signatures: hasResponsables(responsables)
+          ? {
+              secretaireNom: responsables.secretaireNom,
+              secretaireTelephone: responsables.secretaireTelephone,
+              presidentNom: responsables.presidentNom,
+              presidentTelephone: responsables.presidentTelephone,
+            }
+          : undefined,
         aidsByType: aidsByType.map((item) => ({
           label: typeLabels[item.type],
           count: item.count,

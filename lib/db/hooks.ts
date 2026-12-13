@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useDbQuery } from "@/components/providers/database-provider";
 import type { Aid, Asset, AssetMovement, AideType, Contribution, Member, Transaction } from "@/lib/types";
 

@@ -2,11 +2,19 @@ import { CURRENCY } from "@/lib/types";
 
 export type ReportPdfSummary = { label: string; value: string };
 
+export type ReportPdfSignatures = {
+  secretaireNom?: string;
+  secretaireTelephone?: string;
+  presidentNom?: string;
+  presidentTelephone?: string;
+};
+
 export type ReportPdfData = {
   reportTitle: string;
   periodLabel: string;
   generatedAt: string;
   summary: ReportPdfSummary[];
+  signatures?: ReportPdfSignatures;
   aidsByType: { label: string; count: number; total: number }[];
   contributions: { date: string; member: string; statut: string; montant: number }[];
   aids: { date: string; echeance: string; beneficiaire: string; cas: string; statut: string; montant: number }[];

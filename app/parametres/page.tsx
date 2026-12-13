@@ -32,18 +32,49 @@ function downloadBytes(bytes: Uint8Array, filename: string): void {
 }
 
 export default function ParametresPage() {
-  const { exportData, importData, reset, runBatch } = useDatabase();
+  const { ready, exportData, importData, reset, runBatch } = useDatabase();
   const members = useMembers();
   const contributions = useContributions();
   const transactions = useTransactions();
   const aids = useAids();
   const assets = useAssets();
+  const settings = useSettings();
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [responsables, setResponsables] = useState<Responsables>(EMPTY_RESPONSABLES);
+  const responsablesLoaded = useRef(false);
+
+  useEffect(() => {
+    if (!ready || responsablesLoaded.current) return;
+    responsablesLoaded.current = true;
+    setResponsables(responsablesFromSettings(settings));
+  }, [ready, settings]);
+
+  const updateResponsable = (field: keyof Responsables, value: string) => {
+    setResponsables((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const handleSaveResponsables = () => {
+    const trimmed: Responsables = {
+      secretaireNom: responsables.secretaireNom.trim(),
+      secretaireTelephone: responsables.secretaireTelephone.trim(),
+      presidentNom: responsables.presidentNom.trim(),
+      presidentTelephone: responsables.presidentTelephone.trim(),
+    };
+    runBatch(
+      (Object.keys(RESPONSABLES_KEYS) as (keyof Responsables)[]).map((field) => ({
+        sql: "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+        params: [RESPONSABLES_KEYS[field], trimmed[field]] as (string | number)[],
+      })),
+    );
+    setResponsables(trimmed);
+    setMessage("Responsables enregistrés. Ils apparaîtront automatiquement sur les rapports.");
+    setError("");
+  };
 
   const bytes = exportData();
   const sizeKb = bytes ? Math.round(bytes.byteLength / 1024) : 0;

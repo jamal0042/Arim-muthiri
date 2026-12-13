@@ -238,6 +238,55 @@ export async function downloadReportPdf(data: ReportPdfData): Promise<void> {
     });
   }
 
+  const signatures = data.signatures;
+  const hasSecretaire = Boolean(signatures?.secretaireNom || signatures?.secretaireTelephone);
+  const hasPresident = Boolean(signatures?.presidentNom || signatures?.presidentTelephone);
+  if (signatures && (hasSecretaire || hasPresident)) {
+    if (y + 34 > bottom) {
+      doc.addPage();
+      y = margin;
+    }
+    y += 6;
+    const halfWidth = contentWidth / 2;
+    const leftX = margin + 6;
+    const rightX = margin + halfWidth + 6;
+
+    doc.setTextColor(PRIMARY[0], PRIMARY[1], PRIMARY[2]);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    if (hasSecretaire) doc.text("La Secrétaire", leftX, y);
+    if (hasPresident) doc.text("Le Président", rightX, y);
+
+    const lineY = y + 14;
+    doc.setDrawColor(BORDER[0], BORDER[1], BORDER[2]);
+    if (hasSecretaire) {
+      doc.line(leftX, lineY, leftX + 62, lineY);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(40, 55, 80);
+      doc.text(signatures.secretaireNom || "—", leftX, lineY + 5);
+      if (signatures.secretaireTelephone) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(120, 130, 150);
+        doc.text(`Tél. ${signatures.secretaireTelephone}`, leftX, lineY + 10);
+      }
+    }
+    if (hasPresident) {
+      doc.line(rightX, lineY, rightX + 62, lineY);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.setTextColor(40, 55, 80);
+      doc.text(signatures.presidentNom || "—", rightX, lineY + 5);
+      if (signatures.presidentTelephone) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(120, 130, 150);
+        doc.text(`Tél. ${signatures.presidentTelephone}`, rightX, lineY + 10);
+      }
+    }
+  }
+
   const pageCount = doc.getNumberOfPages();
   for (let page = 1; page <= pageCount; page += 1) {
     doc.setPage(page);

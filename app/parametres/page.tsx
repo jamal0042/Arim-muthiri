@@ -179,6 +179,56 @@ export default function ParametresPage() {
 
       <Card className="mt-6">
         <CardHeader>
+          <CardTitle>Responsables</CardTitle>
+          <CardDescription>
+            Enregistrez la secrétaire et le président : leurs noms (et le numéro de la secrétaire)
+            apparaîtront automatiquement sur les rapports.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nom de la secrétaire">
+              <Input
+                value={responsables.secretaireNom}
+                onChange={(event) => updateResponsable("secretaireNom", event.target.value)}
+                placeholder="Ex. Aminata Mukendi"
+              />
+            </Field>
+            <Field label="Numéro de la secrétaire">
+              <Input
+                value={responsables.secretaireTelephone}
+                onChange={(event) => updateResponsable("secretaireTelephone", event.target.value)}
+                placeholder="+243 81 234 56 78"
+                inputMode="tel"
+              />
+            </Field>
+            <Field label="Nom du président">
+              <Input
+                value={responsables.presidentNom}
+                onChange={(event) => updateResponsable("presidentNom", event.target.value)}
+                placeholder="Ex. Moussa Kabeya"
+              />
+            </Field>
+            <Field label="Numéro du président">
+              <Input
+                value={responsables.presidentTelephone}
+                onChange={(event) => updateResponsable("presidentTelephone", event.target.value)}
+                placeholder="+243 82 000 00 00"
+                inputMode="tel"
+              />
+            </Field>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <Button onClick={handleSaveResponsables}>
+              <Users className="h-4 w-4" />
+              Enregistrer les responsables
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
           <CardTitle>Données</CardTitle>
           <CardDescription>Exportez, restaurez ou réinitialisez la base de données</CardDescription>
         </CardHeader>

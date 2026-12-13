@@ -77,6 +77,14 @@ export function useAids(type?: AideType): Aid[] {
   );
 }
 
+export function useSettings(): Record<string, string> {
+  const rows = useDbQuery<{ key: string; value: string }>("SELECT key, value FROM settings");
+  return useMemo(
+    () => Object.fromEntries(rows.map((row) => [row.key, row.value])),
+    [rows],
+  );
+}
+
 export function useAccountBalance(): number {
   const rows = useDbQuery<{ solde: number }>(
     `SELECT COALESCE(SUM(CASE WHEN type = 'entree' THEN montant ELSE -montant END), 0) AS solde
